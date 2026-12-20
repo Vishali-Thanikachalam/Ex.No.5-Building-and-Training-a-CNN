@@ -4,84 +4,87 @@
 To build and train a Convolutional Neural Network (CNN) using TensorFlow/Keras to classify images from the CIFAR-10 dataset.
 
 ---
-
 ## Procedure
 
 ### Step 1: Import Libraries
-* `tensorflow.keras` for CNN layers and models
-* `matplotlib.pyplot` for visualisation
-* `to_categorical` for one-hot encoding
+
+- NumPy for numerical operations.
+- Matplotlib for image visualization and plotting graphs.
+- TensorFlow/Keras for building and training the CNN model.
+- `to_categorical` for one-hot encoding.
 
 ```python
-import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
 from tensorflow.keras import datasets, layers, models
 from tensorflow.keras.utils import to_categorical
-import matplotlib.pyplot as plt
-import numpy as np
 ```
 
 ### Step 2: Load CIFAR-10 Dataset
-* **Training Set:** 50,000 images
-* **Test Set:** 10,000 images
-* **Classes:** Airplane, Automobile, Bird, Cat, Deer, Dog, Frog, Horse, Ship, Truck
+
+- Training Set: 50,000 images.
+- Testing Set: 10,000 images.
+- Image Size: 32 × 32 × 3.
+- Number of Classes: 10.
 
 ```python
 (X_train, y_train), (X_test, y_test) = datasets.cifar10.load_data()
 ```
 
 ### Step 3: Preprocess Data
-* **Normalization:** Scales pixel values to the range `[0, 1]`, improving model stability and convergence.
-* **One-hot encoding:** Converts each label into a 10-dimensional vector for multiclass classification.
+
+- Normalization converts pixel values from 0–255 to 0–1.
+- One-hot encoding converts class labels into 10-dimensional vectors.
+- Define the names of the ten image categories.
 
 ```python
-X_train = X_train.astype('float32') / 255.0
-X_test = X_test.astype('float32') / 255.0
+X_train = X_train.astype('float32') / 255
+X_test = X_test.astype('float32') / 255
 
 y_train = to_categorical(y_train, 10)
 y_test = to_categorical(y_test, 10)
+
+classes = ['Airplane', 'Automobile', 'Bird', 'Cat', 'Deer',
+           'Dog', 'Frog', 'Horse', 'Ship', 'Truck']
 ```
 
 ### Step 4: Visualize Sample Images
-* Displays a 4×4 grid of sample images from the training set.
-* Each image is labeled with its corresponding class name.
+
+- Display 16 sample images in a 4 × 4 grid.
+- Label each image with its corresponding class name.
 
 ```python
-class_names = ['Airplane', 'Automobile', 'Bird', 'Cat', 'Deer', 'Dog', 'Frog', 'Horse', 'Ship', 'Truck']
-
 plt.figure(figsize=(10, 10))
+
 for i in range(16):
-    plt.subplot(4, 4, i + 1)
+    plt.subplot(4, 4, i+1)
+    plt.imshow(X_train[i])
+    plt.xlabel(classes[np.argmax(y_train[i])])
     plt.xticks([])
     plt.yticks([])
-    plt.grid(False)
-    plt.imshow(X_train[i])
-    plt.xlabel(class_names[np.argmax(y_train[i])])
+
 plt.show()
 ```
 
 ### Step 5: Build the CNN Model
-* **Convolutional layers:** Extract important spatial features from images.
-* **MaxPooling:** Reduces the feature map size and computational load.
-* **Dropout:** Helps prevent overfitting by randomly disabling neurons during training.
-* **Softmax layer:** Produces probability scores for the 10 CIFAR-10 classes.
+
+- Convolutional layers extract important features from images.
+- ReLU introduces non-linearity into the model.
+- MaxPooling reduces the spatial dimensions of feature maps.
+- Dropout reduces overfitting.
+- Flatten converts multidimensional feature maps into a one-dimensional vector.
+- Dense layers perform classification.
+- Softmax generates probability scores for the ten image classes.
 
 ```python
 model = models.Sequential()
+model.add(layers.Input(shape=(32, 32, 3)))
 
-model.add(layers.Conv2D(32, (3, 3), activation='relu', padding='same', input_shape=(32, 32, 3)))
-model.add(layers.Conv2D(32, (3, 3), activation='relu', padding='same'))
-model.add(layers.MaxPooling2D((2, 2)))
-model.add(layers.Dropout(0.25))
-
-model.add(layers.Conv2D(64, (3, 3), activation='relu', padding='same'))
-model.add(layers.Conv2D(64, (3, 3), activation='relu', padding='same'))
-model.add(layers.MaxPooling2D((2, 2)))
-model.add(layers.Dropout(0.25))
-
-model.add(layers.Conv2D(128, (3, 3), activation='relu', padding='same'))
-model.add(layers.Conv2D(128, (3, 3), activation='relu', padding='same'))
-model.add(layers.MaxPooling2D((2, 2)))
-model.add(layers.Dropout(0.25))
+for filters in [32, 64, 128]:
+    model.add(layers.Conv2D(filters, 3, activation='relu', padding='same'))
+    model.add(layers.Conv2D(filters, 3, activation='relu', padding='same'))
+    model.add(layers.MaxPooling2D(2))
+    model.add(layers.Dropout(0.25))
 
 model.add(layers.Flatten())
 model.add(layers.Dense(512, activation='relu'))
@@ -90,22 +93,26 @@ model.add(layers.Dense(10, activation='softmax'))
 ```
 
 ### Step 6: Compile the Model
-* **Optimizer:** Adam provides fast and stable convergence.
-* **Loss Function:** Categorical cross-entropy is used for multiclass output.
-* **Metrics:** Accuracy helps track model performance during training.
+
+- Optimizer: Adam.
+- Loss Function: Categorical Cross-Entropy.
+- Evaluation Metric: Accuracy.
+- `model.summary()` displays the CNN architecture and its parameters.
 
 ```python
 model.compile(optimizer='adam',
               loss='categorical_crossentropy',
               metrics=['accuracy'])
+
 model.summary()
 ```
 
 ### Step 7: Train the Model
-* **Epochs:** 30 training cycles for learning patterns effectively.
-* **Batch Size:** 64 samples per batch for efficient gradient updates.
-* **Validation Split:** Helps monitor overfitting and generalization.
-* **History Object:** Stores accuracy and loss values for later visualization.
+
+- Epochs: 30.
+- Batch Size: 64.
+- Validation Split: 20%.
+- The history object stores training and validation accuracy and loss.
 
 ```python
 history = model.fit(X_train, y_train,
@@ -115,74 +122,74 @@ history = model.fit(X_train, y_train,
 ```
 
 ### Step 8: Plot Training History
-* Check for overfitting or underfitting.
-* Visual representation helps debug training issues.
+
+- Plot training and validation accuracy.
+- Plot training and validation loss.
+- Analyze model performance and identify possible overfitting.
 
 ```python
 plt.figure(figsize=(12, 5))
 
-plt.subplot(1, 2, 1)
-plt.plot(history.history['accuracy'], label='Train Accuracy')
-plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
-plt.title('Model Accuracy')
-plt.xlabel('Epoch')
-plt.ylabel('Accuracy')
-plt.legend()
-
-plt.subplot(1, 2, 2)
-plt.plot(history.history['loss'], label='Train Loss')
-plt.plot(history.history['val_loss'], label='Validation Loss')
-plt.title('Model Loss')
-plt.xlabel('Epoch')
-plt.ylabel('Loss')
-plt.legend()
+for i, metric in enumerate(['accuracy', 'loss']):
+    plt.subplot(1, 2, i+1)
+    plt.plot(history.history[metric], label='Training')
+    plt.plot(history.history['val_' + metric], label='Validation')
+    plt.title('Model ' + metric.capitalize())
+    plt.xlabel('Epoch')
+    plt.ylabel(metric.capitalize())
+    plt.legend()
 
 plt.show()
 ```
 
 #### Graph Observations
-* **Model Accuracy Graph:**
-  * Training accuracy increases steadily with each epoch, showing that the model is learning patterns from the data.
-  * Validation accuracy also improves but starts to level off after some epochs.
-  * The small gap between training and validation accuracy suggests the model generalizes reasonably well, with only mild overfitting toward the end.
-* **Model Loss Graph:**
-  * Training loss consistently decreases, meaning the model’s predictions are getting better on training data.
-  * Validation loss drops initially but then fluctuates slightly, indicating that learning has stabilized.
-  * This behavior shows the model has mostly converged, and further training may not give significant improvement.
+
+**Model Accuracy Graph:**
+
+- Training accuracy generally increases over the epochs.
+- Validation accuracy improves and gradually stabilizes.
+- The gap between training and validation accuracy indicates some overfitting.
+
+**Model Loss Graph:**
+
+- Training loss decreases as the model learns.
+- Validation loss initially decreases and later fluctuates.
+- The model demonstrates effective learning of image features.
 
 ### Step 9: Predict on Test Images
-* Use `model.predict` to get class probabilities.
-* Display predicted and true labels.
+
+- Predict the classes of the first five test images.
+- Convert the predicted probabilities into class labels using `argmax()`.
+- Display each image with its actual and predicted class.
 
 ```python
-def plot_predictions(index):
-    img = X_test[index]
-    true_label = class_names[np.argmax(y_test[index])]
-    pred_probs = model.predict(np.expand_dims(img, axis=0))
-    pred_label = class_names[np.argmax(pred_probs)]
-    
-    plt.imshow(img)
-    plt.title(f"True: {true_label} | Pred: {pred_label}")
-    plt.axis('off')
-    plt.show()
+predictions = model.predict(X_test[:5])
 
 for i in range(5):
-    plot_predictions(i)
+    actual = classes[np.argmax(y_test[i])]
+    predicted = classes[np.argmax(predictions[i])]
+
+    plt.imshow(X_test[i])
+    plt.title(f"True: {actual} | Pred: {predicted}")
+    plt.axis('off')
+    plt.show()
 ```
 
 ---
 
 ## Output
+<img width="822" height="802" alt="Screenshot 2026-12-21 012531" src="https://github.com/user-attachments/assets/16967fa2-39a9-41e5-80b4-2ec14e37a081" />
+<img width="906" height="818" alt="Screenshot 2026-12-21 012541" src="https://github.com/user-attachments/assets/14b870fa-5324-437c-8de0-d5f92433c295" />
+<img width="1001" height="533" alt="Screenshot 2026-12-21 012550" src="https://github.com/user-attachments/assets/64ea5503-b8ab-4b61-b54e-c3820d419349" />
+<img width="433" height="783" alt="Screenshot 2026-12-21 012607" src="https://github.com/user-attachments/assets/7c6da11a-2a04-49b7-821f-75ca1f7451db" />
+<img width="410" height="808" alt="Screenshot 2026-12-21 012600" src="https://github.com/user-attachments/assets/b027d8c0-859f-449f-8032-9f6f3ccc9148" />
+<img width="392" height="400" alt="Screenshot 2026-12-21 012614" src="https://github.com/user-attachments/assets/cd684d06-e056-468c-8e7b-ca70a6d84ed3" />
 
-<img width="552" height="69" alt="Output 1" src="https://github.com/user-attachments/assets/0febb5dd-2c8b-406e-9298-e518f58ea23b" />
-<img width="504" height="504" alt="Output 2" src="https://github.com/user-attachments/assets/f97a0605-a07a-48aa-8909-908744ffb565" />
-<img width="327" height="34" alt="Output 3" src="https://github.com/user-attachments/assets/e266bb30-ee77-4765-8e08-091237edb84" />
-<img width="554" height="168" alt="Output 4" src="https://github.com/user-attachments/assets/e45f8b04-4822-410d-b7c4-1a5d9d6cfdca" />
-<img width="554" height="396" alt="Output 5" src="https://github.com/user-attachments/assets/81232b25-568e-4453-af4a-daa8ecb71eae" />
-<img width="554" height="299" alt="Output 6" src="https://github.com/user-attachments/assets/d91e0a8a-5280-4886-8f58-2533d33104f2" />
-<img width="554" height="284" alt="Output 7" src="https://github.com/user-attachments/assets/be9212f4-4e6e-4f71-b3f8-43a953665c83" />
 
-OUTPUT: https://colab.research.google.com/drive/1NQWQovt2MNGfX6lvkGvow9aVMIEJnCwR#scrollTo=b0icN9eH_-6M
+OUTPUT LINK: https://colab.research.google.com/drive/1NQWQovt2MNGfX6lvkGvow9aVMIEJnCwR#scrollTo=b0icN9eH_-6M
+
+
+
 ---
 
 ## Result
